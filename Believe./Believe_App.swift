@@ -2,7 +2,7 @@
 //  Believe_App.swift
 //  Believe.
 //
-//  Created by 泉七海 on 2024/03/30.
+//  Created by 泉七海 on 2025/10/26.
 //
 
 import SwiftUI
@@ -15,7 +15,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         
         // Google Mobile Ads の初期化
-        GADMobileAds.sharedInstance().start(completionHandler: nil)
+        MobileAds.shared.start(completionHandler: nil)
         
         // ローカル通知の許可リクエスト
         requestNotificationPermission()

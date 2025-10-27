@@ -2,21 +2,23 @@
 //  CameraModel2.swift
 //  Believe.
 //
-//  Created by 泉七海 on 2024/09/05.
+//  Created by 泉七海 on 2025/10/26.
 //
 
 import SwiftUI
 import AVFoundation
+internal import Combine
 
-class CameraModel2: NSObject,ObservableObject,AVCapturePhotoCaptureDelegate {
+class CameraModel2: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     
     @Published var isTaken = false
     @Published var session = AVCaptureSession()
     @Published var alert = false
-    @Published var output = AVCapturePhotoOutput()
+    @Published var videoOutput = AVCaptureVideoDataOutput()
     @Published var preview : AVCaptureVideoPreviewLayer!
     @Published var isSaved = false
     @Published var picData = Data(count: 0)
+    private var captureNextFrame = false
     
     //カメラチェック
     func Check() {
@@ -52,8 +54,17 @@ class CameraModel2: NSObject,ObservableObject,AVCapturePhotoCaptureDelegate {
                 self.session.addInput(input)
             }
             
-            if self.session.canAddOutput(self.output){
-                self.session.addOutput(self.output)
+            self.videoOutput.alwaysDiscardsLateVideoFrames = true
+            let queue = DispatchQueue(label: "CameraModel2.videoQueue")
+            self.videoOutput.setSampleBufferDelegate(self, queue: queue)
+            if self.session.canAddOutput(self.videoOutput) {
+                self.session.addOutput(self.videoOutput)
+            }
+            // フロントカメラのミラーリング（プレビュー）
+            if let connection = self.videoOutput.connection(with: .video) {
+                if connection.isVideoMirroringSupported {
+                    connection.isVideoMirrored = true
+                }
             }
             
             self.session.commitConfiguration()
@@ -65,15 +76,12 @@ class CameraModel2: NSObject,ObservableObject,AVCapturePhotoCaptureDelegate {
     
     //撮影術
     func takePic(){
-        DispatchQueue.global(qos: .background).async {
-            
-            self.output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
-            //過去にエラー出現
-            DispatchQueue.main.asyncAfter(deadline: .now()+0.5) {
-                self.session.stopRunning()
-                
-                withAnimation{self.isTaken.toggle()}
-            }
+        // 次のフレームを1回だけ保存するフラグを立てる
+        captureNextFrame = true
+        // 少し待ってからUIを更新（プレビュー停止は任意。ここでは従来動作に合わせて停止）
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            self.session.stopRunning()
+            withAnimation { self.isTaken.toggle() }
         }
     }
     
@@ -89,127 +97,54 @@ class CameraModel2: NSObject,ObservableObject,AVCapturePhotoCaptureDelegate {
         }
     }
     
-    //出力術
-    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+    // ビデオフレームから静止画を1枚だけ取得
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard captureNextFrame else { return }
+        captureNextFrame = false
         
-        if error != nil {
-            return
+        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        let ciImage = CIImage(cvPixelBuffer: pixelBuffer)
+        let context = CIContext()
+        guard let cgImage = context.createCGImage(ciImage, from: ciImage.extent) else { return }
+        let image = UIImage(cgImage: cgImage, scale: UIScreen.main.scale, orientation: .leftMirrored)
+        let rotatedImage = self.rotate180(image: image) ?? image
+        // 左右反転は orientation で .leftMirrored を指定済み + 180度回転を適用した上でデータ化
+        if let data = rotatedImage.jpegData(compressionQuality: 0.9) {
+            DispatchQueue.main.async {
+                self.picData = data
+            }
         }
-        print("インカメラ写真撮影")
-        
-        guard let imageData2 = photo.fileDataRepresentation() else{return}
-        
-        self.picData = imageData2
     }
     
-    //インカメラ左右反転
-    func flipImage(image: UIImage) -> UIImage? {
-        UIGraphicsBeginImageContextWithOptions(image.size, false, image.scale)
-        let context = UIGraphicsGetCurrentContext()!
+    // 画像を180度回転, 左右反転
+    func rotate180(image: UIImage) -> UIImage? {
+        let size = image.size
+        UIGraphicsBeginImageContextWithOptions(size, false, image.scale)
+        guard let ctx = UIGraphicsGetCurrentContext() else {
+            UIGraphicsEndImageContext()
+            return nil
+        }
         
-        //左右反転
-        context.translateBy(x: image.size.width, y: 0)
-        context.scaleBy(x: -1, y: 1)
+        // 中心に移動してからπラジアン回転（180度）
+        ctx.translateBy(x: size.width / 2, y: size.height / 2)
+        ctx.rotate(by: .pi)
         
-        image.draw(in: CGRect(x: 0, y: 0, width: image.size.width, height: image.size.height))
+        // 左右反転
+        ctx.scaleBy(x: -1.0, y: 1.0)
         
-        let flippedImage = UIGraphicsGetImageFromCurrentImageContext()
+        // 回転後、元のサイズで描画（原点を左上に戻すためにマイナス半分）
+        image.draw(in: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
+        let rotated = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()
-        
-        return flippedImage
+        return rotated
     }
     
     //保存術
     func savePic(){
-        let image22 = UIImage(data: self.picData)!
-        
-        guard let image2 = flipImage(image: image22) else {
-            print("画像の左右反転失敗")
-            return
-        }
-        
-        UIImageWriteToSavedPhotosAlbum(image2, nil, nil, nil)
+        guard let image = UIImage(data: self.picData) else { return }
+        UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
         self.isSaved = true
-        print("インカメラ保存成功")
+        print("インカメラ保存成功(静音)")
     }
 }
 
-//CameraPreview
-struct CameraPreview: UIViewRepresentable {
-    
-    @ObservedObject var camera : CameraModel
-    
-    func makeUIView(context: Context) -> UIView {
-        
-        let view = UIView(frame: UIScreen.main.bounds)
-        
-        camera.preview = AVCaptureVideoPreviewLayer(session: camera.session)
-        camera.preview.frame = view.frame
-        
-        camera.preview.videoGravity = .resizeAspectFill
-        view.layer.addSublayer(camera.preview)
-        
-        camera.session.startRunning()
-        
-        return view
-    }
-    func updateUIView(_ uiView: UIView, context: Context) {
-    }
-}
-
-//CameraPreview 2
-struct CameraPreview2: UIViewRepresentable {
-    
-    @ObservedObject var camera2 : CameraModel2
-    
-    func makeUIView(context: Context) -> UIView {
-        
-        //インカメラプレビュー調整
-        let view = UIView(frame: CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width / 2.75, height: UIScreen.main.bounds.height / 3.25))
-        
-        camera2.preview = AVCaptureVideoPreviewLayer(session: camera2.session)
-        camera2.preview.frame = view.frame
-        
-        camera2.preview.videoGravity = .resizeAspectFill
-        view.layer.addSublayer(camera2.preview)
-        
-        //角の丸み
-        view.layer.cornerRadius = 30
-        view.layer.masksToBounds = true
-        
-        //黒枠
-        view.layer.borderWidth = 2
-        view.layer.borderColor = UIColor.black.cgColor
-        
-        camera2.session.startRunning()
-        
-        return view
-    }
-    
-    func updateUIView(_ uiView: UIView, context: Context) {
-    }
-}
-
-class ViewController: UIViewController {
-    
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        
-        // ボタンの作成
-        let button = UIButton(type: .system)
-        button.setTitle("長押しボタン", for: .normal)
-        button.frame = CGRect(x: 100, y: 100, width: 50, height: 50)
-        view.addSubview(button)
-        
-        // UILongPressGestureRecognizerの追加
-        let longPressRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress))
-        longPressRecognizer.minimumPressDuration = 1.0 // 長押しの時間
-        button.addGestureRecognizer(longPressRecognizer)
-    }
-    
-    @objc func handleLongPress(sender: UILongPressGestureRecognizer) {
-        if sender.state == .began {
-            print("ボタンが長押しされました")
-        }
-    }
-}

@@ -2,11 +2,12 @@
 //  CameraView.swift
 //  Believe.
 //
-//  Created by 泉七海 on 2025/02/01.
+//  Created by 泉七海 on 2025/10/26.
 //
 
 import SwiftUI
 import AVFoundation
+import AudioToolbox
 
 struct CameraView: View {
     
@@ -190,7 +191,7 @@ struct CameraView: View {
                                     
                                     // 1度のタップで同時撮影
                                     if self.isButtonEnabled {
-                                        
+                                        triggerShutterFeedback()
                                         // インカメラのみ再撮影時用
                                         if camera.isTaken {
                                             self.isButtonEnabled = false // ボタンを無効にする
@@ -217,7 +218,7 @@ struct CameraView: View {
                                     
                                     // 2度タップして撮影
                                     if self.isButtonEnabled {
-                                        
+                                        triggerShutterFeedback()
                                         self.isButtonEnabled = false // ボタンを無効にする
                                         self.takePictwo()
                                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.25) {
@@ -249,13 +250,20 @@ struct CameraView: View {
                 camera.Check()
             })
         }
-        .navigationTitle("Main View")
     }
 }
 
 
 
 extension CameraView {
+    // シャッター時のフィードバック
+    func triggerShutterFeedback() {
+        // 振動
+        let generator = UIImpactFeedbackGenerator(style: .medium)
+        generator.prepare()
+        generator.impactOccurred()
+    }
+    
     //シャッターボタン使い回し術
     public func takePictwo() {
         if camera.isTaken{
@@ -319,9 +327,6 @@ extension CameraView {
         let image2Path = UIBezierPath(roundedRect: image2Rect, cornerRadius: 90)
         image2Path.addClip()
         
-        //左右反転
-        UIGraphicsGetCurrentContext()?.translateBy(x: image2Rect.origin.x * 2 + image2Rect.width,y: 0)
-        UIGraphicsGetCurrentContext()?.scaleBy(x: -1.0, y: 1.0)
         
         image2.draw(in: image2Rect)
         
@@ -357,14 +362,14 @@ extension CameraView {
             print("画像のJPEG変換に失敗")
             return
         }
-
+        
         let filename = UUID().uuidString + ".jpg"
         let path = getDocumentsDirectory().appendingPathComponent(filename)
-
+        
         do {
             try imageData.write(to: path)
             print("画像保存成功: \(filename)")
-
+            
             // 撮影した日時を取得
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyy/MM/dd HH:mm"
@@ -374,9 +379,9 @@ extension CameraView {
             var savedPhotos = UserDefaults.standard.array(forKey: "savedPhotos") as? [[String: String]] ?? []
             savedPhotos.append(["filename": filename, "date": timestamp])
             UserDefaults.standard.set(savedPhotos, forKey: "savedPhotos")
-
+            
             print("`UserDefaults` に追加: \(savedPhotos)")
-
+            
         } catch {
             print("写真の保存に失敗: \(error.localizedDescription)")
         }
@@ -424,3 +429,4 @@ extension CameraView {
         }
     }
 }
+

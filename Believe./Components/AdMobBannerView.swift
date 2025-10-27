@@ -2,27 +2,31 @@
 //  AdMobBannerView.swift
 //  Believe.
 //
-//  Created by 泉七海 on 2025/02/01.
+//  Created by 泉七海 on 2025/10/26.
 //
 
 import SwiftUI
 import GoogleMobileAds
 
 struct AdMobBannerView: UIViewRepresentable {
-    func makeUIView(context: Context) -> GADBannerView {
-        let banner = GADBannerView(adSize: GADAdSizeBanner)
-        banner.adUnitID = //"ca-app-pub-3453173920554262/1014707616" // 広告ID
-            "ca-app-pub-3940256099942544/2934735716" //テスト用
+    func makeUIView(context: Context) -> BannerView {
+        let banner = BannerView(adSize: AdSizeBanner)
+        
+        #if DEBUG
+        banner.adUnitID = "ca-app-pub-3940256099942544/2934735716"
+        #else
+        banner.adUnitID = "ca-app-pub-3453173920554262/1014707616"
+        #endif
         if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
             if let rootViewController = windowScene.windows.first?.rootViewController {
                 banner.rootViewController = rootViewController
             }
         }
-        banner.load(GADRequest())
+        banner.load(Request())
         return banner
     }
     
-    func updateUIView(_ uiView: GADBannerView, context: Context) {
+    func updateUIView(_ uiView: BannerView, context: Context) {
         
     }
 }
