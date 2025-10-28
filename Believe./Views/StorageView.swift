@@ -29,7 +29,7 @@ struct StorageView: View {
                 
                 VStack(spacing: 20) {
                     if photos.isEmpty {
-                        Text("まだ写真がありません")
+                        Text(.storageNoPhoto)
                             .foregroundColor(.gray)
                             .padding()
                     } else {
@@ -71,13 +71,13 @@ struct StorageView: View {
             .onAppear {
                 loadPhotos()
             }
-            .alert("この写真を削除しますか？", isPresented: $showDeleteAlert) {
-                Button("削除", role: .destructive) {
+            .alert(.storagePhotoDeleteAlert, isPresented: $showDeleteAlert) {
+                Button(.storagePhotoDelete, role: .destructive) {
                     if let selected = selectedPhoto {
                         deletePhoto(selected.1)
                     }
                 }
-                Button("キャンセル", role: .cancel) {}
+                Button(.storagePhotoDeleteCancel, role: .cancel) {}
             }
             .overlay(
                 // フルスクリーン表示をoverlayに変更

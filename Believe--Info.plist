@@ -6,6 +6,7 @@
 	<array>
 		<string>ja</string>
 		<string>en</string>
+		<string>zh_CN</string>
 	</array>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3453173920554262~6197871288</string>

@@ -22,7 +22,7 @@ public struct ButtonComponent: View {
         Button(action: action) {
             HStack {
                 image
-                Text(text ?? "hey!")
+                Text(text ?? "Button")
                     .foregroundColor(.base)
                     .fontWeight(.semibold)
             }

@@ -118,7 +118,7 @@ struct CameraView: View {
                         if camera2.isTaken{
                             //インカメラSaveボタン
                             Button(action: {if !camera2.isSaved{camera2.savePic()}}, label: {
-                                Text(camera2.isSaved ? " ✔︎       " : "↑Save")
+                                Text(camera2.isSaved ? " ✔︎       " : .frontCameraSave)
                                     .foregroundColor(.base)
                                     .font(.caption)
                                     .fontWeight(.semibold)
@@ -169,7 +169,7 @@ struct CameraView: View {
                             VStack{
                                 //Saveボタン
                                 Button(action: {if !isSavedd{cbSave()}}, label: {
-                                    Text(isSavedd ? " ✔︎     " : "Save")
+                                    Text(isSavedd ? " ✔︎     " : .compositeImageSave)
                                         .foregroundColor(.base)
                                         .fontWeight(.semibold)
                                         .padding(.vertical,10)

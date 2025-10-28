@@ -21,14 +21,14 @@ struct PremiumView: View {
                         .font(.title)
                         .foregroundColor(.white)
                     
-                    Text ("「プレミアム機能：広告の削除」\n一度の購入で、永続的に広告を非表示にできます")
+                    Text (.believePremiumDescription)
                         .foregroundColor(.white)
                     
                     Text(product.displayPrice)
                         .font(.headline)
                         .foregroundColor(.white)
                     
-                    ButtonComponent(image: nil, text: "購入") {
+                    ButtonComponent(image: nil, text: String(localized: .believePremiumPurchase)) {
                         Task {
                             await store.purchase(product: product)
                         }
@@ -39,17 +39,18 @@ struct PremiumView: View {
                             await store.restorePurchase()
                         }
                     } label: {
-                        Text("購入を復元")
+                        Text(.believePremiumRestorePurchases)
                             .foregroundColor(.gray)
                     }
                 } else {
-                    ProgressView("loading...")
+                    ProgressView(.believePremiumLoading)
                 }
                 
                 if !store.isPurchased {
                     AdBannerContainerView()
                 }
             }
+            .padding()
         }
         .task {
             await store.loadProducts()
@@ -60,3 +61,4 @@ struct PremiumView: View {
 #Preview {
     PremiumView()
 }
+
