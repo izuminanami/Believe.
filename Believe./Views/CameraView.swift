@@ -8,11 +8,13 @@
 import SwiftUI
 import AVFoundation
 import AudioToolbox
+import StoreKit
 
 struct CameraView: View {
     
     @StateObject var camera = CameraModel()
     @StateObject var camera2 = CameraModel2()
+    @StateObject private var store = Store()
     @State private var isButtonEnabled = true //ボタン連打禁止
     @State private var isSavedd = false //Save判定
     @State private var labelAlpha: Double = 0.2 // インカメラ初期alpha値
@@ -140,18 +142,20 @@ struct CameraView: View {
                         else {
                             
                             HStack {
+                                // プレミアム（広告削除）ボタン
+                                if !store.isPurchased {
+                                    NavigationLink {
+                                        PremiumView()
+                                    } label: {
+                                        IconComponent(buttonType: .circle, image: Image(systemName: "crown")) {}
+                                    }
+                                }
+                                
                                 //写真ボタン
                                 NavigationLink {
                                     StorageView()
                                 } label: {
                                     IconComponent(buttonType: .circle, image: Image(systemName: "photo")) {}
-                                }
-                                
-                                //設定ボタン
-                                NavigationLink {
-                                    OptionView(Logo: $Logo, Same: $Same)
-                                } label: {
-                                    IconComponent(buttonType: .circle, image: Image(systemName: "gear")) {}
                                 }
                             }
                         }
@@ -241,8 +245,9 @@ struct CameraView: View {
                     }
                     .frame(height: 75)
                     
-                    AdMobBannerView()
-                        .frame(width: 320, height: 50)
+                    if !store.isPurchased {
+                        AdBannerContainerView()
+                    }
                 }
             }
             .onAppear(perform: {

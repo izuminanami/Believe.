@@ -30,3 +30,10 @@ struct AdMobBannerView: UIViewRepresentable {
         
     }
 }
+
+struct AdBannerContainerView: View {
+    var body: some View {
+        AdMobBannerView()
+            .frame(width: 320, height: 50)
+    }
+}

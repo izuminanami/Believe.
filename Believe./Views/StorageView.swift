@@ -14,6 +14,7 @@ struct IdentifiableImage: Identifiable {
 
 struct StorageView: View {
     
+    @StateObject private var store = Store()
     @State private var photos: [(UIImage, String, String)] = [] // (画像, ファイル名, 撮影日)
     let photosKey = "savedPhotos"
     
@@ -61,9 +62,9 @@ struct StorageView: View {
                             .padding()
                         }
                     }
-                    
-                    AdMobBannerView()
-                        .frame(width: 320, height: 50)
+                    if !store.isPurchased {
+                        AdBannerContainerView()
+                    }
                 }
             }
             .navigationTitle("Your Believe.")
