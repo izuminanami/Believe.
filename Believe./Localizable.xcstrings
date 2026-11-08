@@ -10,9 +10,6 @@
     "【Believe. Premium】" : {
 
     },
-    "Ad" : {
-
-    },
     "Believe.PremiumDescription" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32,6 +29,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“高级功能：删除广告”一次性购买将永久删除广告。"
+          }
+        }
+      }
+    },
+    "Believe.PremiumLoadFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to load purchase information. Please check your connection and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入情報を取得できませんでした。通信環境を確認して、もう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载购买信息。请检查网络连接后重试。"
           }
         }
       }
@@ -101,6 +121,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复购买"
+          }
+        }
+      }
+    },
+    "Believe.PremiumRetry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
           }
         }
       }

@@ -11,8 +11,21 @@ internal import Combine
 
 @MainActor
 class Store: ObservableObject {
+    private enum ProductLoadError: Error {
+        case productNotFound
+        case timedOut
+    }
+
+    enum ProductLoadState {
+        case idle
+        case loading
+        case loaded
+        case failed
+    }
+
     @Published var removeAdsProduct: Product?
     @Published var isPurchased: Bool = false
+    @Published private(set) var productLoadState: ProductLoadState = .idle
     private let removeAdsProductID = "com.NanamiIzumi.Believe.removeAds"
     
     init() {
@@ -20,13 +33,44 @@ class Store: ObservableObject {
     }
     
     func loadProducts() async {
-        self.removeAdsProduct = try? await Product.products(for: [removeAdsProductID]).first
-        await checkPurchaseStatus()
+        guard productLoadState != .loading else { return }
+
+        productLoadState = .loading
+        removeAdsProduct = nil
+
         do {
-            let products = try await Product.products(for: [removeAdsProductID])
-            self.removeAdsProduct = products.first
+            let product = try await fetchRemoveAdsProduct()
+            removeAdsProduct = product
+            productLoadState = .loaded
         } catch {
+            productLoadState = .failed
             print("商品読み込みエラー: \(error)")
+        }
+
+        await checkPurchaseStatus()
+    }
+
+    private func fetchRemoveAdsProduct() async throws -> Product {
+        let productID = removeAdsProductID
+
+        return try await withThrowingTaskGroup(of: Product.self) { group in
+            group.addTask {
+                let products = try await Product.products(for: [productID])
+                guard let product = products.first else {
+                    throw ProductLoadError.productNotFound
+                }
+                return product
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: 15_000_000_000)
+                throw ProductLoadError.timedOut
+            }
+
+            guard let product = try await group.next() else {
+                throw ProductLoadError.productNotFound
+            }
+            group.cancelAll()
+            return product
         }
     }
     
@@ -57,13 +101,11 @@ class Store: ObservableObject {
             switch result {
             case .success(let verification):
                 switch verification {
-                case .verified:
+                case .verified(let transaction):
                     print("購入成功")
-                    // フラグを保存
+                    await transaction.finish()
                     UserDefaults.standard.set(true, forKey: removeAdsProductID)
-                    await MainActor.run {
-                        self.isPurchased = true
-                    }
+                    self.isPurchased = true
                 case .unverified:
                     print("検証失敗")
                 }
