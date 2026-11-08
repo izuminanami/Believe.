@@ -21,6 +21,7 @@ struct CameraView: View {
     @State private var labelAlpha2: Double = 0.2 // アウトカメラ初期alpha値
     @State public var Logo: Bool = true
     @State public var Same: Bool = false
+    @AppStorage("hasSeenCameraGuide") private var hasSeenCameraGuide = false
     
     var body: some View {
         
@@ -249,11 +250,78 @@ struct CameraView: View {
                         AdBannerContainerView()
                     }
                 }
+
+                if !hasSeenCameraGuide {
+                    CameraGuideView {
+                        withAnimation {
+                            hasSeenCameraGuide = true
+                        }
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    .zIndex(10)
+                }
             }
             .onAppear(perform: {
                 camera2.Check()
                 camera.Check()
             })
+        }
+    }
+}
+
+private struct CameraGuideView: View {
+    let onDismiss: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.65)
+                .ignoresSafeArea()
+
+            VStack(spacing: 24) {
+                Text(.cameraGuideTitle)
+                    .font(.title2.bold())
+
+                VStack(alignment: .leading, spacing: 20) {
+                    guideRow(
+                        icon: "camera.circle.fill",
+                        text: String(localized: .cameraGuideTakePhoto)
+                    )
+                    guideRow(
+                        icon: "hand.tap.fill",
+                        text: String(localized: .cameraGuideRetake)
+                    )
+                }
+
+                Button(action: onDismiss) {
+                    Text(.cameraGuideStart)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.base)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color("ButtonColor"))
+                        .clipShape(Capsule())
+                }
+            }
+            .foregroundColor(.white)
+            .padding(28)
+            .background(Color.black.opacity(0.8))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .overlay {
+                RoundedRectangle(cornerRadius: 24)
+                    .stroke(Color.white.opacity(0.25), lineWidth: 1)
+            }
+            .padding(24)
+        }
+    }
+
+    private func guideRow(icon: String, text: String) -> some View {
+        HStack(spacing: 16) {
+            Image(systemName: icon)
+                .font(.title2)
+                .frame(width: 32)
+
+            Text(text)
+                .font(.body)
         }
     }
 }
